@@ -1,0 +1,12 @@
+[Unit]
+Description=Resume an incomplete Proton Drive backup at desktop login
+After=graphical-session-pre.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/python3 %h/repos/proton-cloud-push/proton_cloud_push.py status --needs-resume
+ExecStart=/usr/bin/systemctl --user start --no-block proton-cloud-push.service
+
+[Install]
+WantedBy=graphical-session.target

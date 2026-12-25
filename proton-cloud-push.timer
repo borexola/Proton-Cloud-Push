@@ -1,0 +1,10 @@
+[Unit]
+Description=Run proton-cloud-push every Sunday (catches up after the PC was off or asleep)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

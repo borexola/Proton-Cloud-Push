@@ -1,0 +1,82 @@
+name: ci
+
+# Every pull request and every push to main runs the whole test suite on Linux and on Windows.
+# The tests never reach Proton Drive: a small stand-in script plays Proton's command-line tool,
+# and archives are made with the real restic in scratch folders.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RESTIC_VERSION: 0.18.1
+  TESTS: test_proton_cloud_push_control test_proton_cloud_push_monitor test_proton_cloud_push_restore test_proton_cloud_push
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to immutable commit SHAs (a tag can be moved); the comment tracks the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: restic and bubblewrap
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o restic.bz2 "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          echo "680838f19d67151adba227e1570cdd8af12c19cf1735783ed1ba928bc41f363d  restic.bz2" | sha256sum -c -
+          bunzip2 restic.bz2
+          sudo install -m 755 restic /usr/local/bin/restic
+          # Ubuntu keeps ordinary programs from making user namespaces, which bubblewrap needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      # Pause and resume are tested on real systemd user units, so the runner needs a user session.
+      - name: systemd user session
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+          for _ in $(seq 1 30); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 1; done
+          [ -S "/run/user/$(id -u)/bus" ]
+
+      - name: Tests
+        run: python -B -W error::ResourceWarning -m unittest $TESTS
+
+  # The desktop app and the restore are Linux only; on Windows the tests cover the uploader.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: restic
+        shell: pwsh
+        run: |
+          $name = "restic_$($env:RESTIC_VERSION)_windows_amd64"
+          $zip = Join-Path $env:RUNNER_TEMP "restic.zip"
+          $folder = Join-Path $env:RUNNER_TEMP "restic"
+          Invoke-WebRequest -Uri "https://github.com/restic/restic/releases/download/v$($env:RESTIC_VERSION)/$name.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne "0c1a713440578cb400d2e76208feb24f1b339426b075a21f73b6b2132692515d") {
+            throw "the restic download does not match its checksum"
+          }
+          Expand-Archive $zip -DestinationPath $folder
+          Rename-Item (Join-Path $folder "$name.exe") "restic.exe"
+          Add-Content $env:GITHUB_PATH $folder
+
+      - name: Tests
+        shell: pwsh
+        run: python -B -W error::ResourceWarning -m unittest $env:TESTS.Split(" ")

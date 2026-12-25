@@ -1,0 +1,43 @@
+# Copy to config.toml and edit. config.toml is private and is not tracked by git.
+# Check the result with:  python3 proton_cloud_push.py plan
+# Plain files are never removed. Archives keep three verified, dated restore points.
+# Older archive snapshot records go to Proton Trash; shared data and local copies are retained.
+# Keep state, the restic password file, and local archive repositories outside all source folders.
+# Backups on Linux use bubblewrap (bwrap) to mount source folders read-only for the backup process.
+
+[proton]
+cli = "~/.local/bin/proton-drive"      # Proton's official CLI, already signed in (proton-drive auth login)
+remote_root = "/my-files/Backup"       # everything is uploaded under this folder
+batch_files = 50                       # files handed to the CLI at a time
+
+[rules]                                # apply to every folder below
+max_video_gb = 1.0                     # videos larger than this are left out
+exclude_names = ["*.partial"]          # file or folder names left out (wildcards allowed)
+video_extensions = ["mp4", "mov", "mkv", "avi", "m4v", "mts", "m2ts", "wmv", "3gp", "webm", "mpg", "mpeg", "ts", "flv", "vob", "insv", "lrv"]
+
+[state]
+dir = "~/.local/state/proton-cloud-push"   # what was uploaded, and the log
+
+[notify]
+desktop = true                         # desktop notification when a run has problems
+ntfy_url = ""                          # optional: full ntfy topic address
+
+[restic]
+binary = "restic"
+password_file = "~/.config/proton-cloud-push/restic-password"   # created on first use; keep a copy elsewhere
+
+# Folders uploaded as plain files (browsable in Proton Drive).
+[[plain]]
+name = "Pictures"
+source = "/path/to/Pictures"
+remote = "Pictures"
+
+# Folders stored in a compressed, encrypted restic repository, then uploaded.
+# Each dated restore point shares that repository's data; download the whole repository to restore.
+# New archive files are downloaded and compared before a restore point is declared complete.
+[[archive]]
+name = "documents"
+enabled = false
+sources = ["/path/to/folder-one", "/path/to/folder-two"]
+repo = "/path/to/local/archive/documents"
+remote = "Archives/documents"

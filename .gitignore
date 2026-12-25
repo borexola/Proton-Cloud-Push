@@ -1,0 +1,6 @@
+# private, never commit
+*.local.md
+config.toml
+
+__pycache__/
+*.pyc

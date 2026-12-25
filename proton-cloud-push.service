@@ -1,0 +1,12 @@
+[Unit]
+Description=proton-cloud-push: back up NAS folders to Proton Drive
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PROTON_CLOUD_PUSH_SERVICE=1
+ExecStart=/usr/bin/python3 %h/repos/proton-cloud-push/proton_cloud_push.py run
+ExecStopPost=-/usr/bin/python3 %h/repos/proton-cloud-push/proton_cloud_push.py notify-service-exit
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=idle
