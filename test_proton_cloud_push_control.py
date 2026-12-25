@@ -190,7 +190,8 @@ class AddLocation(unittest.TestCase):
         self.assertIn("# keep this comment", text)
         cfg = cb.load_config(self.config)
         self.assertEqual([j["name"] for j in cfg.plain], ["Pictures", "New Stuff"])
-        self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
+        if os.name != "nt":  # Windows has no owner-only permission bits
+            self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
         saved = list((cfg.state_dir / "config-backups").glob("config-*.toml"))
         self.assertEqual([p.read_text() for p in saved], [self.before])
         self.assertEqual([p.name for p in self.tmp.iterdir() if p.name.startswith(".config-")], [])
