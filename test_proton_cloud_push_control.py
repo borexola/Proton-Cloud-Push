@@ -35,7 +35,7 @@ class PauseAndResume(unittest.TestCase):
     """A stand-in uploader (Python) that keeps starting a stand-in "proton-drive", as its own systemd unit."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.tag = f"pcp-test-{secrets.token_hex(4)}"
         self.pattern = self.tag + "*.service"
@@ -162,7 +162,7 @@ class PauseAndResume(unittest.TestCase):
 
 class AddLocation(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.pictures, self.documents, self.new = self.tmp / "pictures", self.tmp / "documents", self.tmp / "new stuff"
         for folder in (self.pictures, self.documents, self.new):

@@ -247,7 +247,7 @@ class LocationCards(unittest.TestCase):
     """A plain-files location is "Backed up" only when the upload after its last count ended with nothing failed."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.log = self.tmp / "proton-cloud-push.log"
         self.scans = monitor.PlainScans()

@@ -63,7 +63,7 @@ def write(path: Path, size: int = 10) -> None:
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.src, self.remote = self.tmp / "src", self.tmp / "remote"
         self.src.mkdir(); (self.remote / "my-files").mkdir(parents=True)
         fake = self.tmp / "fake_cli.py"; fake.write_text(FAKE_CLI)
@@ -799,6 +799,7 @@ class ReadBackSwitch(ArchiveBase):
 
 
 class SmallThings(Base):
+    @unittest.skipUnless(sys.platform == "linux", "scheduled runs are a systemd service and wait through flock")
     def test_a_scheduled_run_waits_for_its_turn_and_a_manual_one_does_not(self):
         import fcntl
         import threading
@@ -834,7 +835,7 @@ class SmallThings(Base):
 @unittest.skipUnless(sys.platform == "linux", "sleep is blocked through systemd")
 class KeepAwake(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.tool = self.tmp / "systemd-inhibit"
         self.started = self.tmp / "started"

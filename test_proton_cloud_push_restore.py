@@ -1,7 +1,6 @@
 """Tests for proton_cloud_push_restore.py:  python -m unittest -v test_proton_cloud_push_restore
 A stand-in for the Proton CLI is used and the archives are made by the real uploader code with real restic,
 so nothing touches Proton Drive. Linux only: the restore is started by the Ubuntu desktop app."""
-import fcntl
 import hashlib
 import json
 import os
@@ -14,6 +13,11 @@ import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+try:
+    import fcntl
+except ImportError:  # Windows: every test in this file is skipped there
+    fcntl = None
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proton_cloud_push as cb  # noqa: E402
@@ -89,7 +93,7 @@ def tree(root: Path) -> dict:
 @unittest.skipUnless(sys.platform == "linux", "the restore runs from the Linux desktop app")
 class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.remote = self.tmp / "remote"
         self.pictures, self.documents = self.tmp / "pictures", self.tmp / "documents"
